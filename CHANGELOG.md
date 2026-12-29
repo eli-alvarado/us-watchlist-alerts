@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Optional attention table in the brief.** With `ASSETFEED_API_KEY` set, `brief.py` (and the `morning_brief` MCP tool) adds mention counts and a sentiment index per ticker for the last 7 days. Without the key, and in fixture mode, nothing changes and nothing is requested.
 - **CLI + stdio MCP end-to-end smoke test.** `tests/test_e2e_smoke.py` runs the real CLI scripts and `mcp_server.py` as subprocesses in an isolated temp HOME (fixture quotes, urllib shim for network errors). Covers empty first-run, SKILL.md CRUD/alerts/brief/JSON, invalid tickers, weekend/holiday skip, and MCP `initialize` / `tools/list` / core `tools/call`. CI runs it on every PR and push.
 - **Docs: copy-paste first-run recipes.** README / `SKILL.md` no longer show `init` then `init --preset` (file exists) or `init --preset mega-cap-tech` then `add AAPL`/`add NVDA` (already on the list). Preset recipes use `update --append`. MCP `watchlist_add` prints the same network-outage WARN as the CLI instead of adding silently. `watchlist add` rejects ill-formed symbols (`ABCDEF`, `TOOLONGX`) before the Yahoo/fixture lookup.
 - **Glama Docker listing.** Repo-root `Dockerfile` (`python:3.12-slim`, no pip deps, `ENTRYPOINT` the stdio MCP server), `.dockerignore`, and `glama.json` (`maintainers: eli-alvarado`). `initialize` / `tools/list` stay catalog-only (no quote fetch). CI builds the image and pipes those two NDJSON requests into `docker run -i --network none`.

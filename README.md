@@ -458,6 +458,8 @@ WATCHLIST_FILE=long.json  ALERT_STATE_FILE=.alert_state_long.json  python3 scrip
 | `ALPACA_API_BASE` | Trading API host for the calendar (default `https://paper-api.alpaca.markets`) |
 | `FINNHUB_API_KEY` | Optional Finnhub quotes, candles, and earnings calendar |
 | `ALPHAVANTAGE_API_KEY` | Optional Alpha Vantage daily history and earnings calendar |
+| `ASSETFEED_API_KEY` | Optional [AssetFeed](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=us-watchlist-alerts) key. Adds a mentions and sentiment-index table to the brief (7 days, delayed, no prices). Unset = brief unchanged |
+| `WATCHLIST_ATTENTION_DAYS` / `WATCHLIST_ATTENTION_MAX` | History for that table (default `7`) and tickers per brief (default `15`, two requests each) |
 
 Watchlist `settings`: `cooldown_minutes`, `rearm_pct`, `sessions` (`regular`/`pre`/`after`), `volume_spike_multiple`, `near_52w_pct`, `earnings_days`, `max_alerts_per_run`, `extra_closures`, `stale_after_seconds`.
 

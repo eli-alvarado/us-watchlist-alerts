@@ -8,7 +8,7 @@ Exit 3 if every ticker failed to quote (a total feed outage is not a silent empt
 from __future__ import annotations
 import argparse, datetime as dt, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import indicators as ind, market_calendar as mc, quotes as qt, watchlist as wlm
+import attention, indicators as ind, market_calendar as mc, quotes as qt, watchlist as wlm
 
 
 def row_data(t, q):
@@ -47,7 +47,7 @@ def row(t, q):
             f"{rsi} | {data['trend']} | {stop} | {target} |"), data["change_pct"]
 
 
-def render_json(wl, quotes, kind, now):
+def render_json(wl, quotes, kind, now, extra_data=None):
     """Return the machine-readable counterpart to the markdown brief."""
     today = now.astimezone(mc.ET).date()
     tickers = []
@@ -76,15 +76,18 @@ def render_json(wl, quotes, kind, now):
             earnings.append((day, symbol))
     earnings.sort()
 
-    return {
+    out = {
         "tickers": tickers,
         "movers": [{"symbol": symbol, "change_pct": change} for _, symbol, change in movers[:3]],
         "earnings": [{"symbol": symbol, "date": day.isoformat()} for day, symbol in earnings],
         "source": ", ".join(sorted(sources)) if sources else "unknown",
     }
+    if extra_data:
+        out["attention"] = extra_data
+    return out
 
 
-def render(wl, quotes, kind, now):
+def render(wl, quotes, kind, now, extra_data=None):
     et = now.astimezone(mc.ET)
     extra = mc.parse_dates((wl.get("settings") or {}).get("extra_closures"))
     lines = [f"# Watchlist {kind} brief - {et:%a %b %d, %Y %I:%M %p} ET", ""]
@@ -129,6 +132,7 @@ def render(wl, quotes, kind, now):
             stale.append(t["symbol"])
     if stale:
         lines.append("**Stale quotes:** " + ", ".join(stale) + " (as_of older than settings.stale_after_seconds)")
+    lines += attention.lines(extra_data)
     src = ", ".join(sorted(sources)) if sources else "unknown"
     lines += ["", f"_Data: {src}. Informational only - not financial advice._"]
     return "\n".join(lines)
@@ -175,10 +179,13 @@ def main(argv=None):
     n_tickers = len(wl["tickers"])
     n_failed = sum(1 for t in wl["tickers"] if (quotes.get(t["symbol"]) or {}).get("error"))
     total_outage = bool(n_tickers) and n_failed == n_tickers
+    # Fixture mode is offline sample data, so it never calls out.
+    offline = a.fixture or os.environ.get("WATCHLIST_FIXTURE")
+    extra_data = None if offline else attention.collect([t["symbol"] for t in wl["tickers"]])
     if a.format == "json":
-        print(json.dumps(render_json(wl, quotes, a.kind, now), indent=2, sort_keys=True))
+        print(json.dumps(render_json(wl, quotes, a.kind, now, extra_data), indent=2, sort_keys=True))
     else:
-        print(render(wl, quotes, a.kind, now))
+        print(render(wl, quotes, a.kind, now, extra_data))
     if total_outage:
         print(f"ERROR no quotes ({n_failed}/{n_tickers} failed)", file=sys.stderr)
         return 3
